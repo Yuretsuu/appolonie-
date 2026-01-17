@@ -1,0 +1,41 @@
+@import "tailwindcss";
+/*font import*/
+@import url("https://fonts.googleapis.com/css2?family=Bodoni+Moda+SC:wght@400;700&family=Gloock&family=Meie+Script&family=Monsieur+La+Doulaise&family=Unna:wght@400;700&display=swap");
+
+/* 3) Define simple font utility classes */
+.font-bodoni {
+  font-family: "Bodoni Moda SC", serif;
+}
+
+.font-gloock {
+  font-family: "Gloock", serif;
+}
+
+.font-meie {
+  font-family: "Meie Script", cursive;
+}
+
+.font-mladoulaise {
+  font-family: "Monsieur La Doulaise", cursive;
+}
+
+.font-unna {
+  font-family: "Unna", serif;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background-color: #000;
+  color: #fff;
+}
+:root {
+  color-scheme: dark;
+  --ivory: #FEFAF3;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background-color: #000; /* or #1a1410 for dark brown */
+}
