@@ -1,61 +1,100 @@
-// src/components/Gallery.jsx
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
-// 1) List all your images + optional categories
-const IMAGES = [
-  { file: "GreenRoom-4.JPG", category: "Custom" },
-  { file: "GreenRoom-7.JPG", category: "Custom" },
-  { file: "GreenRoom-14.JPG", category: "Custom" },
-  { file: "GreenRoom-17.JPG", category: "Custom" },
-  { file: "GreenRoom-20.JPG", category: "Custom" },
-  { file: "GreenRoom-21.JPG", category: "Custom" },
-  { file: "GreenRoom-28.JPG", category: "Custom" },
-  { file: "GreenRoom-35.JPG", category: "Custom" },
-  { file: "GreenRoom-47.JPG", category: "Custom" },
-  { file: "GreenRoom-48.JPG", category: "Custom" },
-  { file: "GreenRoom-53.JPG", category: "Custom" },
-  { file: "GreenRoom-63.JPG", category: "Custom" },
-  { file: "GreenRoom-67.JPG", category: "Custom" },
-  { file: "GreenRoom-72.JPG", category: "Custom" },
-  { file: "GreenRoom-76.JPG", category: "Custom" },
-  { file: "GreenRoom-78.JPG", category: "Custom" },
-  { file: "GreenRoom-86.JPG", category: "Custom" },
+const PAYLOAD_URL =
+  import.meta.env.VITE_PAYLOAD_URL?.replace(/\/$/, "") ||
+  "http://localhost:3000";
 
-  { file: "Hades-1.JPG", category: "Costume" },
-  { file: "Jasmine-2.JPG", category: "Costume" },
-  { file: "Megara-1.JPG", category: "Costume" },
-  { file: "Merida-3.JPG", category: "Costume" },
-  { file: "Mulan-1.JPG", category: "Costume" },
-  { file: "Rapunzel-4.JPG", category: "Costume" },
-  { file: "SnowWhite-1.JPG", category: "Costume" },
-  { file: "IMG_6575.PNG", category: "Costume" },
-];
+function normalizeImage(doc) {
+  const rawUrl = doc?.url;
 
-// 2) Build category list from the data
-const CATEGORIES = ["All", ...new Set(IMAGES.map((img) => img.category))];
+  if (!rawUrl) return null;
+
+  return {
+    id: doc.id,
+    category: doc.category?.trim() || "Uncategorized",
+    alt: doc.alt?.trim() || doc.filename || "Gallery image",
+    src: rawUrl.startsWith("http") ? rawUrl : `${PAYLOAD_URL}${rawUrl}`,
+  };
+}
+
+async function fetchDocs(path) {
+  const response = await fetch(`${PAYLOAD_URL}${path}`);
+
+  if (!response.ok) {
+    throw new Error(`Request failed with ${response.status}`);
+  }
+
+  return response.json();
+}
 
 export function Gallery() {
   const [activeCategory, setActiveCategory] = useState("All");
+  const [images, setImages] = useState([]);
+  const [status, setStatus] = useState("loading");
+  const [errorMessage, setErrorMessage] = useState("");
 
-  // Filter images
+  useEffect(() => {
+    let ignore = false;
+
+    async function loadGallery() {
+      try {
+        setStatus("loading");
+        setErrorMessage("");
+
+        const galleryData = await fetchDocs(
+          "/api/galleries?depth=2&limit=1&sort=-updatedAt",
+        );
+        const latestGallery = galleryData?.docs?.[0];
+        let nextImages = (latestGallery?.photos || [])
+          .map((photo) => normalizeImage(photo))
+          .filter(Boolean);
+
+        if (nextImages.length === 0) {
+          const mediaData = await fetchDocs(
+            "/api/media?limit=1000&sort=-updatedAt",
+          );
+
+          nextImages = (mediaData?.docs || [])
+            .map((photo) => normalizeImage(photo))
+            .filter(Boolean);
+        }
+
+        if (ignore) return;
+
+        setImages(nextImages);
+        setStatus("ready");
+      } catch (error) {
+        if (ignore) return;
+
+        setImages([]);
+        setStatus("error");
+        setErrorMessage(
+          error instanceof Error
+            ? error.message
+            : "Unable to load gallery images.",
+        );
+      }
+    }
+
+    loadGallery();
+
+    return () => {
+      ignore = true;
+    };
+  }, []);
+
+  const categories = [
+    "All",
+    ...new Set(images.map((image) => image.category).filter(Boolean)),
+  ];
+
   const filteredImages =
     activeCategory === "All"
-      ? IMAGES
-      : IMAGES.filter((img) => img.category === activeCategory);
-
-  // Always 4 columns
-  const NUM_COLUMNS = 4;
-  const columns = Array.from({ length: NUM_COLUMNS }, () => []);
-
-  // Funnel images into columns 0–3 in order
-  filteredImages.forEach((img, index) => {
-    const colIndex = index % NUM_COLUMNS;
-    columns[colIndex].push(img);
-  });
+      ? images
+      : images.filter((image) => image.category === activeCategory);
 
   return (
     <section className="bg-black text-white px-6 py-12">
-      {/* Section heading */}
       <div className="max-w-6xl mx-auto mb-6">
         <h2 className="font-gloock text-2xl md:text-3xl mb-2">
           Previous Works
@@ -65,60 +104,68 @@ export function Gallery() {
         </p>
       </div>
 
-      {/* Filter buttons */}
-      <div className="max-w-6xl mx-auto flex flex-wrap items-center gap-3 pb-6 md:pb-8">
-        {CATEGORIES.map((cat) => {
-          const isActive = cat === activeCategory;
-          return (
-            <button
-              key={cat}
-              type="button"
-              onClick={() => setActiveCategory(cat)}
-              className={[
-                "px-4 py-2 text-sm rounded-full border transition-colors",
-                isActive
-                  ? "bg-white text-black border-white"
-                  : "bg-transparent text-[#FEFAF3] border-[#888180] hover:border-white",
-              ].join(" ")}
-            >
-              {cat}
-            </button>
-          );
-        })}
-      </div>
+      {categories.length > 1 && (
+        <div className="max-w-6xl mx-auto flex flex-wrap items-center gap-3 pb-6 md:pb-8">
+          {categories.map((category) => {
+            const isActive = category === activeCategory;
 
-      {/* Masonry grid */}
-      <div className="max-w-6xl mx-auto flex flex-col md:flex-row gap-4">
-        {columns.map((col, colIndex) => {
-          // big for columns 0 and 2, small for 1 and 3
-          const isBig = colIndex === 0 || colIndex === 2;
+            return (
+              <button
+                key={category}
+                type="button"
+                onClick={() => setActiveCategory(category)}
+                className={[
+                  "px-4 py-2 text-sm rounded-full border transition-colors",
+                  isActive
+                    ? "bg-white text-black border-white"
+                    : "bg-transparent text-[#FEFAF3] border-[#888180] hover:border-white",
+                ].join(" ")}
+              >
+                {category}
+              </button>
+            );
+          })}
+        </div>
+      )}
 
-          // optional: skip completely empty columns
-          if (col.length === 0) return null;
+      {status === "loading" && (
+        <div className="max-w-6xl mx-auto rounded-3xl border border-white/10 bg-white/5 px-6 py-10 text-sm text-[#c8c1bd]">
+          Loading gallery images from Payload...
+        </div>
+      )}
 
-          return (
+      {status === "error" && (
+        <div className="max-w-6xl mx-auto rounded-3xl border border-[#7f4b4b] bg-[#2a1616] px-6 py-10 text-sm text-[#f6d7d7]">
+          Gallery could not load from Payload. {errorMessage}
+        </div>
+      )}
+
+      {status === "ready" && filteredImages.length === 0 && (
+        <div className="max-w-6xl mx-auto rounded-3xl border border-white/10 bg-white/5 px-6 py-10 text-sm text-[#c8c1bd]">
+          No images are in the selected gallery yet.
+        </div>
+      )}
+
+      {filteredImages.length > 0 && (
+        <div className="mx-auto grid max-w-5xl grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+          {filteredImages.map((image) => (
             <div
-              key={colIndex}
-              className={`
-                flex flex-col gap-4
-                w-full
-                md:min-w-0
-                ${isBig ? "md:flex-[1.05]" : "md:flex-[0.95]"}
-              `}
+              key={image.id}
+              className="group relative aspect-[4/5] overflow-hidden rounded-lg bg-[#15110f]"
             >
-              {col.map((img) => (
-                <img
-                  key={img.file}
-                  src={`/gallery/${img.file}`}
-                  alt={img.file}
-                  loading="lazy"
-                  className="w-full h-auto rounded-lg object-cover"
-                />
-              ))}
+              <img
+                src={image.src}
+                alt={image.alt}
+                loading="lazy"
+                className="h-full w-full object-cover transition-all duration-300 group-hover:object-contain"
+              />
+              <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/70 to-transparent px-3 pb-3 pt-8 text-xs text-white/80 opacity-0 transition-opacity duration-300 group-hover:opacity-100">
+                Full image
+              </div>
             </div>
-          );
-        })}
-      </div>
+          ))}
+        </div>
+      )}
     </section>
   );
 }

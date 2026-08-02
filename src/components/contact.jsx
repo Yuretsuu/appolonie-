@@ -1,25 +1,28 @@
 // src/components/Contact.jsx
-import bgImg from "../assets/contact-corset.png"
+import heroImage from "../assets/mono1.jpg";
+
 export function Contact() {
   return (
     <section
       className="min-h-screen bg-cover bg-center"
       style={{
-        backgroundImage:
-         `url(${bgImg})`,
+        backgroundImage: `url(${heroImage})`,
       }}
     >
       {/* Overlay */}
-      <div className="flex flex-col min-h-screen bg-black/60">
-        <div className="container flex flex-col flex-1 px-6 py-12 mx-auto">
+      <div className="flex min-h-screen flex-col bg-[rgba(10,8,7,0.78)]">
+        <div className="container mx-auto flex flex-1 flex-col px-6 py-12">
           <div className="flex-1 lg:flex lg:items-center lg:-mx-6">
             {/* Text / Social column */}
-            <div className="text-white lg:w-1/2 lg:mx-6">
-              <h1 className="text-2xl font-semibold capitalize lg:text-3xl">
-                "Custom" Corsets and Costumes
+            <div className="text-[var(--text-primary)] lg:mx-6 lg:w-1/2">
+              <p className="font-prompt text-xs uppercase tracking-[0.42em] text-[rgba(247,239,228,0.72)]">
+                Bespoke Corsetry Studio
+              </p>
+              <h1 className="mt-5 font-cinzel text-3xl leading-[0.98] sm:text-4xl lg:text-5xl">
+                Custom Corsets and Costumes
               </h1>
 
-              <p className="max-w-xl mx-auto mt-8 text-gray-200">
+              <p className="mt-8 max-w-xl font-unna text-xl leading-8 text-[var(--text-soft)]">
                 With more than 10 years of experience, Heather will bring your dream corset to life. 
                 She takes your measurements with care, 
                 helps you choose beautiful high-quality materials, and stays involved through every step — 
@@ -28,20 +31,24 @@ export function Contact() {
               </p>
 
               <div className="mt-8">
-                <h3 className="text-gray-300">Connect with us on Instagram!</h3>
+                <h3 className="font-prompt text-xs uppercase tracking-[0.28em] text-[var(--text-muted)]">
+                  Dm Us on Instagram!
+                </h3>
 
                 <div className="flex mt-4 -mx-1.5">
-                  {/* Instagram*/}
                   <a
-                    className="mx-1.5 text-white transition-colors duration-300 transform hover:text-blue-500"
-                    href="#"
+                    aria-label="Follow Appolonie on Instagram"
+                    className="mx-1.5 text-[var(--text-primary)] transition-colors duration-300 hover:text-[var(--accent)]"
+                    href="https://www.instagram.com/apolloniecorsets/?hl=en"
+                    rel="noreferrer"
+                    target="_blank"
                   >
                     <svg
                       className="w-8 h-8 fill-current"
                       viewBox="0 0 24 24"
                       xmlns="http://www.w3.org/2000/svg"
                     >
-                      <path d="M18.6668 6.67334C18.0002 7.00001 17.3468 7.13268 16.6668 7.33334C15.9195 6.49001 14.8115 6.44334 13.7468 6.84201C12.6822 7.24068 11.9848 8.21534 12.0002 9.33334V10C9.83683 10.0553 7.91016 9.07001 6.66683 7.33334C6.66683 7.33334 3.87883 12.2887 9.3335 14.6667C8.0855 15.498 6.84083 16.0587 5.3335 16C7.53883 17.202 9.94216 17.6153 12.0228 17.0113C14.4095 16.318 16.3708 14.5293 17.1235 11.85C17.348 11.0351 17.4595 10.1932 17.4548 9.34801C17.4535 9.18201 18.4615 7.50001 18.6668 6.67268V6.67334Z" />
+                      <path d="M7.5 2h9A5.5 5.5 0 0 1 22 7.5v9a5.5 5.5 0 0 1-5.5 5.5h-9A5.5 5.5 0 0 1 2 16.5v-9A5.5 5.5 0 0 1 7.5 2Zm0 2A3.5 3.5 0 0 0 4 7.5v9A3.5 3.5 0 0 0 7.5 20h9a3.5 3.5 0 0 0 3.5-3.5v-9A3.5 3.5 0 0 0 16.5 4h-9ZM12 7a5 5 0 1 1 0 10 5 5 0 0 1 0-10Zm0 2a3 3 0 1 0 0 6 3 3 0 0 0 0-6Zm5.25-3.5a1.25 1.25 0 1 1 0 2.5 1.25 1.25 0 0 1 0-2.5Z" />
                     </svg>
                   </a>
                 </div>
@@ -50,12 +57,12 @@ export function Contact() {
 
             {/* Contact form */}
             <div className="mt-12 lg:w-1/2 lg:mx-6">
-              <div className="w-full px-8 py-10 mx-auto overflow-hidden bg-[#303030]/30 shadow-2xl rounded-xl backdrop-blur-sm lg:max-w-xl">
-                <h1 className="text-xl font-medium text-[#FEFAF3]">
+              <div className="mx-auto w-full overflow-hidden rounded-xl bg-[#303030]/30 px-8 py-10 shadow-2xl backdrop-blur-sm lg:max-w-xl">
+                <h2 className="font-gloock text-3xl text-[#FEFAF3]">
                   Send Us a Message!
-                </h1>
+                </h2>
 
-                <p className="mt-2 text-[#D7D7D7]">
+                <p className="mt-2 font-unna text-lg text-[#D7D7D7]">
                   We&apos;d love to hear from you. 
                 </p>
 
@@ -66,7 +73,7 @@ export function Contact() {
                 >
                   {/* Full name */}
                   <div>
-                    <label className="block mb-2 text-sm text-[#FEFAF3]">
+                    <label className="mb-2 block font-prompt text-xs uppercase tracking-[0.18em] text-[#FEFAF3]">
                       Full Name
                     </label>
                     <input
@@ -91,7 +98,7 @@ export function Contact() {
 
                   {/* Email */}
                   <div>
-                    <label className="block mb-2 text-sm text-[#FEFAF3]">
+                    <label className="mb-2 block font-prompt text-xs uppercase tracking-[0.18em] text-[#FEFAF3]">
                       Email address
                     </label>
                     <input
@@ -116,7 +123,7 @@ export function Contact() {
 
                   {/* Message */}
                   <div>
-                    <label className="block mb-2 text-sm text-[#FEFAF3]">
+                    <label className="mb-2 block font-prompt text-xs uppercase tracking-[0.18em] text-[#FEFAF3]">
                       Message
                     </label>
                     <textarea
@@ -141,11 +148,10 @@ export function Contact() {
                   <button
                     type="submit"
                     className="
-                      w-full px-6 py-3 text-sm font-medium tracking-wide
+                      w-full px-6 py-3 font-prompt text-sm uppercase tracking-[0.2em]
                       text-black
                       bg-[#FEFAF3]
                       rounded-md
-                      capitalize
                       transition-colors duration-300 transform
                       hover:bg-[#f3e8cf]
                       focus:outline-none focus:ring focus:ring-[#FEFAF3]/60

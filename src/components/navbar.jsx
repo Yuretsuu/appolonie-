@@ -1,9 +1,9 @@
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 
 export function Navbar({ children }) {
   return (
-    <header className="sticky top-0 z-50 bg-black/50 backdrop-blur-md border-b border-white/10">
-      <div className="mx-auto flex h-16 max-w-6xl items-center px-4">
+    <header className="sticky top-0 z-50 border-b border-[var(--border-soft)] bg-[rgba(12,10,8,0.72)] backdrop-blur-xl">
+      <div className="mx-auto flex h-20 max-w-7xl items-center gap-6 px-5 sm:px-6 lg:px-8">
         {children}
       </div>
     </header>
@@ -11,19 +11,23 @@ export function Navbar({ children }) {
 }
 
 export function NavbarSection({ children }) {
-  return (
-    <nav className="ml-auto flex items-center gap-6 text-zinc-300">
-      {children}
-    </nav>
-  );
+  return <nav className="hidden items-center gap-10 md:flex">{children}</nav>;
 }
 
 export function NavbarItem({ href, ariaLabel, children }) {
+  const { pathname } = useLocation();
+  const isActive = pathname === href;
+
   return (
     <Link
       to={href}
       aria-label={ariaLabel}
-      className="font-unna transition-colors hover:text-white"
+      className={[
+        "font-prompt text-sm tracking-[0.16em] uppercase transition-colors duration-300",
+        isActive
+          ? "text-[var(--text-primary)]"
+          : "text-[var(--text-muted)] hover:text-[var(--accent)]",
+      ].join(" ")}
     >
       {children}
     </Link>

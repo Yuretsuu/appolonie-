@@ -1,32 +1,37 @@
-import { BrowserRouter as Router, Routes, Route } from "react-router-dom";
+import { Routes, Route } from "react-router-dom";
 import { Hero } from "./components/hero";
 import { Logo } from "./components/logo";
+import {
+  Navbar,
+  NavbarItem,
+  NavbarSpacer,
+  NavbarSection,
+} from "./components/navbar";
 import { Contact } from "./components/contact";
-import { Navbar, NavbarItem, NavbarSpacer, NavbarSection } from "./components/navbar";
 import { Footer } from "./components/footer";
 import { Gallery } from "./components/gallery";
 
-// src/App.jsx
 export default function App() {
   return (
-    <div className="bg-black text-white min-h-screen">
+    <div className="min-h-screen bg-[var(--page-bg)] text-[var(--text-primary)]">
       <Navbar>
-        <a href="/" aria-label="Home">
-          <Logo className="text-[clamp(2.5rem,6vw+1rem,5.625rem)]" />
+        <a href="/" aria-label="Appolonie home" className="shrink-0">
+          <Logo className="text-[clamp(2.35rem,4vw,4.5rem)]" />
         </a>
         <NavbarSpacer />
         <NavbarSection>
+          <NavbarItem href="/">Home</NavbarItem>
           <NavbarItem href="/gallery">Gallery</NavbarItem>
-          <NavbarItem href="/contact">Contact Us</NavbarItem>
+          <NavbarItem href="/contact">Contact</NavbarItem>
         </NavbarSection>
       </Navbar>
 
-      {/* Routes decide what shows under the navbar */}
       <Routes>
         <Route path="/" element={<Hero />} />
         <Route path="/contact" element={<Contact />} />
         <Route path="/gallery" element={<Gallery />} />
       </Routes>
+
       <Footer />
     </div>
   );
