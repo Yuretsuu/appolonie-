@@ -55,7 +55,7 @@ export function Footer() {
 
       <div className="border-t border-[var(--border-soft)]">
         <div className="mx-auto flex max-w-7xl flex-col gap-2 px-5 py-5 font-prompt text-xs uppercase tracking-[0.22em] text-[var(--text-muted)] sm:flex-row sm:items-center sm:justify-between sm:px-6 lg:px-8">
-          <p>Appolonie Corsets</p>
+          <p>Apollonie Corsets</p>
           <p>Designed for modern romance</p>
         </div>
       </div>

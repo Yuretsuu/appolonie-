@@ -272,7 +272,7 @@ export function Hero() {
             to="/contact"
             className="mt-8 inline-flex items-center justify-center rounded-full border border-[var(--accent)] bg-transparent px-8 py-3.5 font-prompt text-sm uppercase tracking-[0.2em] text-[var(--accent)] transition-colors hover:bg-[var(--accent)] hover:text-white"
           >
-            Contact Appolonie
+            Contact Apollonie
           </Link>
         </div>
       </section>

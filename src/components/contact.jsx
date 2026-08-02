@@ -37,7 +37,7 @@ export function Contact() {
 
                 <div className="flex mt-4 -mx-1.5">
                   <a
-                    aria-label="Follow Appolonie on Instagram"
+                    aria-label="Follow Apollonie on Instagram"
                     className="mx-1.5 text-[var(--text-primary)] transition-colors duration-300 hover:text-[var(--accent)]"
                     href="https://www.instagram.com/apolloniecorsets/?hl=en"
                     rel="noreferrer"
