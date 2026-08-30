@@ -1,38 +1,45 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 const PAYLOAD_URL =
   import.meta.env.VITE_PAYLOAD_URL?.replace(/\/$/, "") ||
   (import.meta.env.DEV ? "http://localhost:3000" : "");
 
-function normalizeImage(doc) {
+function imageSource(doc) {
   const rawUrl = doc?.url;
 
-  if (!rawUrl) return null;
+  return rawUrl
+    ? rawUrl.startsWith("http")
+      ? rawUrl
+      : `${PAYLOAD_URL}${rawUrl}`
+    : null;
+}
+
+function normalizeImage(doc, categories = []) {
+  const src = imageSource(doc);
+
+  if (!src) return null;
 
   return {
-    id: doc.id,
-    category: doc.category?.trim() || "Uncategorized",
     alt: doc.alt?.trim() || doc.filename || "Gallery image",
-    src: rawUrl.startsWith("http") ? rawUrl : `${PAYLOAD_URL}${rawUrl}`,
+    categories,
+    id: doc.id,
+    src,
   };
 }
 
 async function fetchDocs(path) {
-  if (!PAYLOAD_URL) {
-    throw new Error("Gallery service is not configured.");
-  }
+  if (!PAYLOAD_URL) throw new Error("Gallery service is not configured.");
 
   const response = await fetch(`${PAYLOAD_URL}${path}`);
 
-  if (!response.ok) {
-    throw new Error(`Request failed with ${response.status}`);
-  }
+  if (!response.ok) throw new Error(`Request failed with ${response.status}`);
 
   return response.json();
 }
 
 export function Gallery() {
-  const [activeCategory, setActiveCategory] = useState("All");
+  const [activeCategory, setActiveCategory] = useState(null);
+  const [categories, setCategories] = useState([]);
   const [images, setImages] = useState([]);
   const [status, setStatus] = useState("loading");
   const [errorMessage, setErrorMessage] = useState("");
@@ -46,37 +53,60 @@ export function Gallery() {
         setStatus("loading");
         setErrorMessage("");
 
-        const galleryData = await fetchDocs(
-          "/api/galleries?depth=2&limit=1&sort=-updatedAt",
+        const [categoryData, assignmentData, mediaData] = await Promise.all([
+          fetchDocs("/api/categories?depth=0&limit=100&sort=name"),
+          fetchDocs("/api/image-categories?depth=0&limit=1000"),
+          fetchDocs("/api/media?depth=0&limit=1000&sort=-updatedAt"),
+        ]);
+
+        const categoryList = categoryData?.docs || [];
+        const categoryNames = new Map(
+          categoryList.map((category) => [String(category.id), category.name]),
         );
-        const latestGallery = galleryData?.docs?.[0];
-        let nextImages = (latestGallery?.photos || [])
-          .map((photo) => normalizeImage(photo))
+        const categoriesByImage = new Map();
+
+        (assignmentData?.docs || []).forEach((assignment) => {
+          const imageID = String(assignment.image);
+          const categoryName = categoryNames.get(String(assignment.category));
+
+          if (!categoryName) return;
+
+          categoriesByImage.set(imageID, [
+            ...(categoriesByImage.get(imageID) || []),
+            categoryName,
+          ]);
+        });
+
+        const nextImages = (mediaData?.docs || [])
+          .map((photo) =>
+            normalizeImage(photo, categoriesByImage.get(String(photo.id)) || []),
+          )
           .filter(Boolean);
+        const nextCategories = categoryList.map((category) => {
+          const name = category.name;
+          const coverImage = nextImages.find((image) => image.categories.includes(name));
 
-        if (nextImages.length === 0) {
-          const mediaData = await fetchDocs(
-            "/api/media?limit=1000&sort=-updatedAt",
-          );
-
-          nextImages = (mediaData?.docs || [])
-            .map((photo) => normalizeImage(photo))
-            .filter(Boolean);
-        }
+          return {
+            coverImage,
+            id: category.id,
+            name,
+            photoCount: nextImages.filter((image) => image.categories.includes(name)).length,
+          };
+        });
 
         if (ignore) return;
 
+        setCategories(nextCategories);
         setImages(nextImages);
         setStatus("ready");
       } catch (error) {
         if (ignore) return;
 
+        setCategories([]);
         setImages([]);
         setStatus("error");
         setErrorMessage(
-          error instanceof Error
-            ? error.message
-            : "Unable to load gallery images.",
+          error instanceof Error ? error.message : "Unable to load gallery images.",
         );
       }
     }
@@ -97,89 +127,107 @@ export function Gallery() {
     return () => window.removeEventListener("keydown", closeOnEscape);
   }, []);
 
-  const categories = [
-    "All",
-    ...new Set(images.map((image) => image.category).filter(Boolean)),
-  ];
-
-  const filteredImages =
-    activeCategory === "All"
-      ? images
-      : images.filter((image) => image.category === activeCategory);
+  const filteredImages = useMemo(
+    () =>
+      activeCategory
+        ? images.filter((image) => image.categories.includes(activeCategory.name))
+        : [],
+    [activeCategory, images],
+  );
 
   return (
-    <section className="bg-black text-white px-6 py-12">
-      <div className="max-w-6xl mx-auto mb-6">
-        <h2 className="font-gloock text-2xl md:text-3xl mb-2">
-          Previous Works
-        </h2>
+    <section className="bg-black px-6 py-12 text-white">
+      <div className="mx-auto mb-8 max-w-5xl">
+        <h2 className="mb-2 font-gloock text-2xl md:text-3xl">Previous Works</h2>
         <p className="text-sm text-[#888180]">
           A selection of bespoke corsets, gowns, and costumes crafted by hand.
         </p>
       </div>
 
-      {categories.length > 1 && (
-        <div className="max-w-6xl mx-auto flex flex-wrap items-center gap-3 pb-6 md:pb-8">
-          {categories.map((category) => {
-            const isActive = category === activeCategory;
-
-            return (
-              <button
-                key={category}
-                type="button"
-                onClick={() => setActiveCategory(category)}
-                className={[
-                  "px-4 py-2 text-sm rounded-full border transition-colors",
-                  isActive
-                    ? "bg-white text-black border-white"
-                    : "bg-transparent text-[#FEFAF3] border-[#888180] hover:border-white",
-                ].join(" ")}
-              >
-                {category}
-              </button>
-            );
-          })}
-        </div>
-      )}
-
       {status === "loading" && (
-        <div className="max-w-6xl mx-auto rounded-3xl border border-white/10 bg-white/5 px-6 py-10 text-sm text-[#c8c1bd]">
-          Loading gallery images from Payload...
+        <div className="mx-auto max-w-5xl rounded-3xl border border-white/10 bg-white/5 px-6 py-10 text-sm text-[#c8c1bd]">
+          Loading gallery categories from Payload...
         </div>
       )}
 
       {status === "error" && (
-        <div className="max-w-6xl mx-auto rounded-3xl border border-[#7f4b4b] bg-[#2a1616] px-6 py-10 text-sm text-[#f6d7d7]">
+        <div className="mx-auto max-w-5xl rounded-3xl border border-[#7f4b4b] bg-[#2a1616] px-6 py-10 text-sm text-[#f6d7d7]">
           Gallery could not load from Payload. {errorMessage}
         </div>
       )}
 
-      {status === "ready" && filteredImages.length === 0 && (
-        <div className="max-w-6xl mx-auto rounded-3xl border border-white/10 bg-white/5 px-6 py-10 text-sm text-[#c8c1bd]">
-          No images are in the selected gallery yet.
-        </div>
-      )}
-
-      {filteredImages.length > 0 && (
-        <div className="mx-auto grid max-w-5xl grid-cols-2 gap-2 min-[390px]:grid-cols-3 sm:gap-3 lg:grid-cols-4">
-          {filteredImages.map((image) => (
+      {status === "ready" && !activeCategory && (
+        <div className="mx-auto grid max-w-5xl grid-cols-1 gap-3">
+          {categories.map((category) => (
             <button
-              key={image.id}
+              key={category.id}
               type="button"
-              onClick={() => setSelectedImage(image)}
-              className="group relative aspect-[4/5] overflow-hidden rounded-lg bg-[#15110f] text-left"
+              onClick={() => setActiveCategory(category)}
+              className="group relative flex min-h-40 overflow-hidden rounded-xl border border-white/10 bg-[#15110f] text-left transition hover:border-white/40 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white sm:min-h-48"
             >
-              <img
-                src={image.src}
-                alt={image.alt}
-                loading="lazy"
-                className="h-full w-full object-cover transition-all duration-300 group-hover:object-contain"
-              />
-              <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/70 to-transparent px-3 pb-3 pt-8 text-xs text-white/80 opacity-0 transition-opacity duration-300 group-hover:opacity-100 group-focus-visible:opacity-100">
-                View full image
+              {category.coverImage ? (
+                <img
+                  src={category.coverImage.src}
+                  alt=""
+                  className="absolute inset-0 h-full w-full object-cover opacity-55 transition duration-500 group-hover:scale-[1.02] group-hover:opacity-70"
+                />
+              ) : (
+                <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_left,_rgba(208,171,121,0.24),_transparent_55%)]" />
+              )}
+              <div className="absolute inset-0 bg-gradient-to-r from-black/90 via-black/55 to-black/20" />
+              <div className="relative flex w-full flex-col justify-end p-6 sm:p-8">
+                <span className="font-gloock text-3xl sm:text-4xl">{category.name}</span>
+                <span className="mt-2 text-sm text-white/70">
+                  {category.photoCount} {category.photoCount === 1 ? "image" : "images"}
+                </span>
               </div>
             </button>
           ))}
+          {categories.length === 0 && (
+            <div className="rounded-3xl border border-white/10 bg-white/5 px-6 py-10 text-sm text-[#c8c1bd]">
+              No categories have been created yet.
+            </div>
+          )}
+        </div>
+      )}
+
+      {status === "ready" && activeCategory && (
+        <div className="mx-auto max-w-5xl">
+          <button
+            type="button"
+            onClick={() => setActiveCategory(null)}
+            className="mb-6 text-sm text-[#c8c1bd] transition hover:text-white"
+          >
+            ← All categories
+          </button>
+          <h3 className="mb-6 font-gloock text-3xl">{activeCategory.name}</h3>
+
+          {filteredImages.length === 0 ? (
+            <div className="rounded-3xl border border-white/10 bg-white/5 px-6 py-10 text-sm text-[#c8c1bd]">
+              No images are in this category yet.
+            </div>
+          ) : (
+            <div className="grid grid-cols-2 gap-2 min-[390px]:grid-cols-3 sm:gap-3 lg:grid-cols-4">
+              {filteredImages.map((image) => (
+                <button
+                  key={image.id}
+                  type="button"
+                  onClick={() => setSelectedImage(image)}
+                  className="group relative aspect-[4/5] overflow-hidden rounded-lg bg-[#15110f] text-left"
+                >
+                  <img
+                    src={image.src}
+                    alt={image.alt}
+                    loading="lazy"
+                    className="h-full w-full object-cover transition-all duration-300 group-hover:object-contain"
+                  />
+                  <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/70 to-transparent px-3 pb-3 pt-8 text-xs text-white/80 opacity-0 transition-opacity duration-300 group-hover:opacity-100 group-focus-visible:opacity-100">
+                    View full image
+                  </div>
+                </button>
+              ))}
+            </div>
+          )}
         </div>
       )}
 
