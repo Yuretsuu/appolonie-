@@ -44,10 +44,10 @@ export function Footer() {
               Instagram
             </a>
             <a
-              href="mailto:hello@appolonie.com"
+              href="mailto:heather@apollonie.ca"
               className="transition hover:text-[var(--accent)]"
             >
-              hello@appolonie.com
+              heather@apollonie.ca
             </a>
           </div>
         </div>
